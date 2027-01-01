@@ -5,12 +5,12 @@
   {
    "id": "io.github.u4pak.umbrella",
    "name": "Umbrella",
-   "version": "1.0",
+   "version": "1.0.1",
    "author": "u4pak",
    "description": "A storm on the lock screen. Pull up the moon to open an umbrella: Do Not Disturb turns on and your notifications land on it. Spin it, or hold an icon to read. After a concept by Leo (@zygat3r).",
    "section": "Lock Screen",
-   "file": "packages/io.github.u4pak.umbrella-1.0.json",
-   "sha256": "0a2492bf70b68f35abdb5d3138787d07d1c10b293eedcecd34eba6cd309ec31f",
+   "file": "packages/io.github.u4pak.umbrella-1.0.1.json",
+   "sha256": "c8877dd6264bade3b61b0c3449d8a85938b10da0324490006bc0d2ebdc717e9c",
    "icon": "icons/io.github.u4pak.umbrella.png",
    "preview": "preview/Umbrella.html"
   }

@@ -15,6 +15,7 @@
   #until i { font-style: normal; display: inline-block; transition: filter .32s, opacity .32s, transform .32s; }
   #until i.out { filter: blur(9px); opacity: 0; transform: translateY(-.16em); transition-duration: .13s; }
   #until i.in { filter: blur(9px); opacity: 0; transform: translateY(.16em); transition-duration: 0s; }
+  #moon { top: 0; transform-origin: 0 0; overflow: visible; }
   #label, #weather, #more { color: #c9cbdb; }
   #weather svg { height: 1.15em; vertical-align: -.22em; margin-right: .4em; }
   .read { position: absolute; pointer-events: none; line-height: 1.34; width: max-content; max-width: 17.5em; text-shadow: 0 1px 8px #05060f; }
@@ -30,13 +31,16 @@
   .read.gone { transition: filter .3s, opacity .3s; filter: blur(9px); opacity: 0; }
 </style>
 <canvas id="gl"></canvas>
+<svg id="moon" class="t" viewBox="-1 -1 2 2"><defs><linearGradient id="mg" x1=".35" y1="0" x2=".65" y2="1"><stop stop-color="#fff"/><stop offset=".35" stop-color="#fff"/><stop offset="1" stop-color="#ccd4f7"/></linearGradient>
+<radialGradient id="mh"><stop stop-color="#8c9ef2" stop-opacity=".22"/><stop offset="1" stop-color="#8c9ef2" stop-opacity="0"/></radialGradient><mask id="mm" maskUnits="userSpaceOnUse" x="-1" y="-1" width="2" height="2"><rect x="-1" y="-1" width="2" height="2" fill="#fff"/><circle id="bite"/></mask></defs>
+<circle r="1" fill="url(#mh)"/><circle r=".74" fill="url(#mg)" mask="url(#mm)"/></svg>
 <div id="date" class="t mid"></div><div id="clock" class="t"></div><div id="more" class="t mid"></div>
 <div id="label" class="t mid"></div><div id="until" class="t mid"></div><div id="weather" class="t mid"></div>
 <script>
 "use strict";
 // ---------------- helpers ----------------
 const pow = Math.pow, PERSP = 1.75;
-const $ = id => document.getElementById(id), TAU = Math.PI * 2, { sin, cos, abs, min, max, floor, hypot, atan2, sqrt, exp, PI } = Math;
+const $ = id => document.getElementById(id), TAU = Math.PI * 2, { sin, cos, abs, min, max, floor, ceil, hypot, atan2, sqrt, exp, PI } = Math;
 const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -46,7 +50,8 @@ const wrap = a => a - TAU * Math.round(a / TAU);
 
 // ---------------- WebGL ----------------
 const canvas = $("gl"), gl = canvas.getContext("webgl2", { alpha: false, antialias: true, powerPreference: "high-performance" });
-const HEAD = "#version 300 es\nprecision highp float; precision highp int;\n";
+const HEAD = "#version 300 es\nprecision highp float; precision highp int;\n" +
+  "float fall(float a, float b, float x) { float t = clamp((a - x) / (a - b), 0., 1.); return t * t * (3. - 2. * t); }\n";      // 1 down to 0 between b and a: a smoothstep with its edges in this order is undefined in GLSL
 const SKY = `
 uniform sampler2D uCloud; uniform vec2 uRes; uniform float uTime, uOpen; uniform vec4 uFlash;
 vec3 sky(vec2 s, float blur) {
@@ -86,7 +91,7 @@ float soft(vec2 p) { vec2 w = vec2(fbm(p * 1.3), fbm(p * 1.3 + 9.2)) - .5; p = p
 void main() {
   vec2 p = vec2(v.x, v.y * 2.09); float n0 = fbm(p * 2.1 + 4.), n1 = fbm(p * 1.4 + 20.), hole = length((p - vec2(.56, .50)) * vec2(1.25, 1.)) + (n1 - .5) * .75;
   vec3 c = mix(vec3(.075, .075, .150), vec3(.175, .170, .29), n0 * n0 * 2.);
-  float top = smoothstep(.12, .60, hole) * smoothstep(1.20, .55, p.y), low = smoothstep(1.24, 1.92, p.y + .15 * sin(p.x * 5. + 1.)), glow = exp(-pow(max(0., hole - .22), 2.) * 9.) * smoothstep(1.1, .7, p.y);
+  float top = smoothstep(.12, .60, hole) * fall(1.20, .55, p.y), low = smoothstep(1.24, 1.92, p.y + .15 * sin(p.x * 5. + 1.)), glow = exp(-pow(max(0., hole - .22), 2.) * 9.) * fall(1.1, .7, p.y);
   c += top * glow * vec3(.10, .11, .17);
   for (int i = 0; i < 4; i++) {
     float k = float(i); vec2 q = p * (1. + k * .22) + vec2(k * 3.7, k * 1.9); float d = mass(q), e = d + max(top, low) * .42 - .78 - k * .012; if (e < 0.) continue;
@@ -107,7 +112,7 @@ float box(vec2 p, vec2 a, vec2 b) { vec2 q = abs(p - (a + b) * .5) - (b - a) * .
 void main() {
   float side = l.x < uMid ? -1. : 1.; vec2 p = l - vec2(side * uGap * .5, 0);
   float d = uGap < .5 ? box(l, vec2(0), uSize) : side < 0. ? box(p, vec2(0), vec2(uMid - uGap * .5, uSize.y)) : box(p, vec2(uMid + uGap * .5, 0), uSize);
-  float w = fwidth(l.y) + .01, in_ = smoothstep(w, -w, d); if (in_ <= 0.) discard;
+  float w = fwidth(l.y) + .01, in_ = fall(w, -w, d); if (in_ <= 0.) discard;
   vec3 g = sky(s + vec2(0, -10. * exp(d * .25)), 4.5) * .58 + vec3(.022, .028, .055);
   float edge = smoothstep(-1.6, -.2, d), up = 1. - l.y / uSize.y;
   g += edge * mix(.10, .34, up * up) * vec3(.8, .86, 1.) + smoothstep(-9., 0., d) * .035;
@@ -120,14 +125,14 @@ void main() {
 const canopyP = program(`layout(location = 0) in vec4 a; layout(location = 1) in vec3 b; out vec2 s; out vec2 q; out vec3 n; ${TO_CLIP}
 void main() { s = a.xy; q = a.zw; n = b; gl_Position = clip(a.xy); }`,
 `in vec2 s; in vec2 q; in vec3 n; out vec4 o; uniform sampler2D uScene; uniform vec2 uRes; uniform float uPass, uFade, uOpen, uRib; uniform vec4 uDark, uFlash; uniform vec2 uApex;
-float line(float d, float w) { float f = fwidth(d); return smoothstep(w + .8, w - .8, d / max(f, 1e-5)); }
+float line(float d, float w) { float f = fwidth(d); return fall(w + .8, w - .8, d / max(f, 1e-5)); }
 void main() {
   float u = q.x, m = q.y; vec3 N = normalize(n + 1e-5);
   vec2 k = (s - uDark.xy) / max(uDark.zw, 1.); float dark = exp(-pow(dot(k, k), 1.6)) * step(1., uDark.z);
   if (uPass < .5) {
     vec2 uv = (s + N.xy * 20. * u) / uRes; uv.y = 1. - uv.y;
     vec3 c = textureLod(uScene, uv, 3.6).rgb * .6 + textureLod(uScene, uv, 2.).rgb * .4;
-    c *= mix(.92, mix(.42, .95, smoothstep(.1, 1., u) * smoothstep(.62, .18, s.y / uRes.y)), uOpen);
+    c *= mix(.92, mix(.42, .95, smoothstep(.1, 1., u) * fall(.62, .18, s.y / uRes.y)), uOpen);
     o = vec4(c * (1. - .72 * dark), uFade); o.rgb *= o.a; return;
   }
   float light = clamp(-N.y * .75 + .12, 0., 1.), hem = pow(u, 7.), film = mix(.16, .035, uOpen) + hem * .17 + light * pow(u, 1.5) * .30;
@@ -137,11 +142,11 @@ void main() {
   c += rib * vec3(.52, .60, .82) * (mix(.55, .40, uOpen) + uFlash.z * 1.1) * (1. - .5 * dark);
   c += (edge * .74 + exp(-(1. - u) * 42.) * .13) * vec3(.62, .74, 1.) * (1. + uFlash.z * .6);
   c += exp(-across * across * 900.) * .018 * vec3(.5, .6, 1.) * u;
-  c += uFlash.z * .16 * vec3(.55, .6, .95) * smoothstep(.2, 1., u) * smoothstep(.55, .1, s.y / uRes.y);
+  c += uFlash.z * .16 * vec3(.55, .6, .95) * smoothstep(.2, 1., u) * fall(.55, .1, s.y / uRes.y);
   o = vec4(c, 0) * uFade;
 }`);
 
-// Everything small, as one batch of quads. kind: 0 a drop of water, 1 a streak, 2 a ring in the water, 3 a glow, 4 the moon.
+// Everything small, as one batch of quads. kind: 0 a drop of water, 1 a streak, 2 a ring in the water, 3 a glow.
 const dotsP = program(`layout(location = 0) in vec2 c; layout(location = 1) in vec4 a; layout(location = 2) in vec4 b; layout(location = 3) in vec3 t;
 out vec2 q, s; flat out vec4 k; flat out vec3 tint; flat out vec2 dir; ${TO_CLIP}
 void main() { q = c; k = b; tint = t; float l = max(length(a.zw), 1e-4); dir = a.zw / l; s = a.xy + c.x * a.zw + c.y * b.x * vec2(-dir.y, dir.x); gl_Position = clip(s); }`,
@@ -150,26 +155,19 @@ void main() {
   float r = length(q), al = k.z, par = k.w; int kind = int(k.y + .5);
   if (kind == 0) {
     float x = q.x, y = q.y, tail = par, head = mix(1., .30 + .2 * (1. - par), tail), hx = (x - (1. - head)) / head, L = length(vec2(hx, y));       // a round head and, when it moves, a tail
-    float in_ = smoothstep(1., 1. - min(.9, 1.6 * fwidth(y)), L), w = clamp((x + 1.) / (2. - head), 0., 1.), th = smoothstep(1., .2, abs(y) / max(.12, w * .75)) * w * w * tail * step(x, 1. - head) * .34; if (in_ + th <= .003) discard;
+    float in_ = fall(1., 1. - min(.9, 1.6 * fwidth(y)), L), w = clamp((x + 1.) / (2. - head), 0., 1.), th = fall(1., .2, abs(y) / max(.12, w * .75)) * w * w * tail * step(x, 1. - head) * .34; if (in_ + th <= .003) discard;
     vec2 n = mat2(dir, vec2(-dir.y, dir.x)) * vec2(hx, y); float z = sqrt(max(0., 1. - min(dot(n, n), 1.))), big = smoothstep(.9, 2.4, k.x);
     vec2 uv = (s - n * (12. + k.x * 7.)) / uRes; uv.y = 1. - uv.y; vec3 c = textureLod(uScene, uv, 2.5).rgb * 1.1 + .02;
     float spec = pow(max(0., dot(vec3(n, z), normalize(vec3(-.42, -.58, .70)))), 10.), low = smoothstep(.45, .95, length(n)) * max(0., n.y * .7 + .35);
     c += vec3(.80, .86, 1.) * mix(.34 + spec * .5, spec * .95 + low * .55, big); c *= 1. - .30 * big * smoothstep(.55, .95, length(n)) * max(0., -n.y);
     float a = al * in_; o = vec4(c * a + vec3(.66, .73, .95) * th * al, a * .92 + th * al * .2);
   } else if (kind == 1) {
-    float a = pow(max(0., 1. - abs(q.y)), 1.4) * mix(smoothstep(-1., .9, q.x) * smoothstep(1., .93, q.x), 1., par) * al; o = vec4(tint * a, a * .25);
+    float a = pow(max(0., 1. - abs(q.y)), 1.4) * mix(smoothstep(-1., .9, q.x) * fall(1., .93, q.x), 1., par) * al; o = vec4(tint * a, a * .25);
   } else if (kind == 2) {
     float w = .055 + par * .05, d = r - .84, g = exp(-d * d / (w * w)), h_ = exp(-pow(d + w * 1.9, 2.) / (w * w)), i = exp(-pow(r - .46, 2.) / .006) * par;
     float top = .55 - .45 * q.y; o = vec4(tint * (g * .55 * top + i * .22) * al, (h_ * .55 + g * .1 + i * .15) * al);
-  } else if (kind == 3) {
-    float a = pow(max(0., 1. - r), 2.2) * al; o = vec4(tint * a, 0);
   } else {
-    // par: 0 the crescent, 1 a full disc; between them the shadow opens from the middle and slides away.
-    float R = .74, f = fwidth(r) * .9, disc = smoothstep(R + f, R - f, r), hole = smoothstep(1., .62, par), slide = smoothstep(.45, .0, par);
-    vec2 c = vec2(.34, -.40) * slide; float rr = mix(0., .52, hole); rr = mix(rr, .66, slide); float d = length(q - c);
-    float bite = smoothstep(rr - f, rr + f, d); bite = rr < .01 ? 1. : bite;
-    vec3 col = mix(vec3(.80, .83, .97), vec3(1.), smoothstep(.7, -.5, q.y + q.x * .4)); float a = disc * bite;
-    o = vec4(col * a + vec3(.55, .62, .95) * pow(max(0., 1. - r), 2.) * .16, a) * al;
+    float a = pow(max(0., 1. - r), 2.2) * al; o = vec4(tint * a, 0);
   }
 }`);
 const iconP = program(`uniform vec4 uBox; uniform vec2 uTurn; out vec2 q; ${TO_CLIP}
@@ -177,9 +175,9 @@ void main() { q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 2.; q = clamp(q
 `in vec2 q; out vec4 o; uniform sampler2D uTex; uniform float uBlur, uAlpha, uGlow; uniform vec3 uTint;
 void main() {
   vec2 a = abs(q) - 1. + .46; float d = length(max(a, 0.)) + min(max(a.x, a.y), 0.) - .46;
-  float f = mix(fwidth(d), .30, uBlur), in_ = smoothstep(f * .6, -f * .6, d);
+  float f = mix(fwidth(d), .30, uBlur), in_ = fall(f * .6, -f * .6, d);
   vec3 c = textureLod(uTex, clamp(q * .5 + .5, .02, .98), mix(0., 3.1, uBlur) + log2(max(fwidth(q.x) * 64., 1.))).rgb;
-  c += smoothstep(-.09, -.01, d) * smoothstep(.02, -.01, d) * .16 * (1. - uBlur) * (.5 - q.y * .5);
+  c += smoothstep(-.09, -.01, d) * fall(.02, -.01, d) * .16 * (1. - uBlur) * (.5 - q.y * .5);
   float glow = exp(-max(d, 0.) * 5.) * (1. - in_) * uGlow;
   o = vec4(c * in_ * mix(1., .72, uBlur) + uTint * glow, in_ * mix(1., .78, uBlur)) * uAlpha;
 }`);
@@ -475,7 +473,7 @@ function drawBadge(g, x, y, s, alpha) {
   use(badgeP); gl.bindVertexArray(plainV); gl.bindTexture(gl.TEXTURE_2D, badges[key]); gl.uniform4f(badgeP.u.uBox, x, y, s, s); gl.uniform2f(badgeP.u.uTurn, 1, 0); gl.uniform1f(badgeP.u.uAlpha, alpha); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
 const badgeP = program(`uniform vec4 uBox; uniform vec2 uTurn; out vec2 q; ${TO_CLIP} void main() { q = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.; gl_Position = clip(uBox.xy + q * uBox.zw * uTurn.x); }`,
-  "in vec2 q; out vec4 o; uniform sampler2D uTex; uniform float uAlpha; void main() { float r = length(q), f = fwidth(r); o = vec4(texture(uTex, q * .5 + .5).rgb, 1) * smoothstep(1., 1. - f * 1.5, r) * uAlpha; }");
+  "in vec2 q; out vec4 o; uniform sampler2D uTex; uniform float uAlpha; void main() { float r = length(q), f = fwidth(r); o = vec4(texture(uTex, q * .5 + .5).rgb, 1) * fall(1., 1. - f * 1.5, r) * uAlpha; }");
 function draw() {
   buildMesh(); for (const g of groups) if (g.dirty) paintCard(g); const open = smooth(.1, .2, S.p);
   sceneReady = false; gl.bindFramebuffer(gl.FRAMEBUFFER, sceneF); gl.viewport(0, 0, canvas.width, canvas.height); gl.disable(gl.BLEND); gl.bindVertexArray(plainV); use(skyP); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -505,7 +503,13 @@ function draw() {
     for (const q of tips) for (let i = 0; i < q.length; i++) { const d = q[i], n = q[i + 1], o = f * (1 - smooth(.7, 1.3, d.t)); if (n && !d.gap && !n.gap && hypot(n.x - d.x, n.y - d.y) < 60 * K) seg(d.x, d.y, n.x, n.y, (d.s * .55) * K, o * .55, .80, .86, 1); if (i % 4 === 0) put(0, d.x, d.y, d.s * 1.7 * K, .01, d.s * 1.7 * K, o * .95); } }
   for (const d of free) { const v = hypot(d.vx, d.vy) || 1, s = d.s * K * 1.35, L = max(s, min(v * .022 * K, 15 * K) + s * .5); put(0, d.x, d.y, d.vx / v * L, d.vy / v * L, s, min(1, d.life * 4) * .95, clamp((L / s - 1) * .8)); if (d.s > 2) put(1, d.x - d.vx / v * L * 3, d.y - d.vy / v * L * 3, d.vx / v * L * 2.6, d.vy / v * L * 2.6, s * .55, .30); }
   const moon = mix(13.5, 17.5, S.grab) * K / .74, phase = S.p < .5 ? smooth(.0, .9, S.grab) : 1 - smooth(.76, .985, S.p); let hide = 1; if (S.dark > .02 && S.panel) hide = 1 - S.dark * .8 * exp(-pow((U.y - S.dy) / (S.dh * .9), 4) - pow((U.x - S.dx) / (S.dw * 1.1), 4));
-  put(4, U.x, U.y, moon, 0, moon, hide, phase); flush(); text();
+  drawMoon(moon, phase, hide); flush(); text();
+}
+// phase: 0 the crescent, 1 a full disc; between them the shadow opens from the middle and slides away.
+function drawMoon(r, phase, alpha) {
+  const m = $("moon").style, size = ceil(40 * K), hole = 1 - smooth(.62, 1, phase), slide = 1 - smooth(0, .45, phase), b = $("bite");
+  m.width = m.height = size + "px"; m.transform = `translate(${U.x - r}px,${U.y - r}px) scale(${2 * r / size})`; m.opacity = alpha;
+  b.setAttribute("cx", (.34 * slide).toFixed(3)); b.setAttribute("cy", (-.40 * slide).toFixed(3)); b.setAttribute("r", mix(.52 * hole, .66, slide).toFixed(3));
 }
 
 // ---------------- the tweak's side ----------------
