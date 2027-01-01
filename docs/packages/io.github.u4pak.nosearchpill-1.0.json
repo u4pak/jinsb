@@ -1,0 +1,10 @@
+{
+ "id": "io.github.u4pak.nosearchpill",
+ "name": "NoSearchPill",
+ "version": "1.0",
+ "author": "u4pak",
+ "description": "Removes the Search pill above the dock. Swiping down still opens Search.",
+ "section": "Home Screen",
+ "prefs": [],
+ "script": "// NoSearchPill - hides the Search pill above the dock.\n// SpringBoard fades between the pill and the page dots with their alpha, so the pill is hidden with \"hidden\", which\n// SpringBoard leaves alone. The pill can also have a separate glass view behind it, shared with the page dots.\nfunction setHidden(view, hide) {\n  whenGone(view, \"setHidden:\", 0);                      // SpringBoard puts it back by itself if the app goes away\n  if (view.isHidden() !== hide) view.setHidden_(hide);\n}\nfunction apply(hide) {\n  for (const pill of views(\"SBHSearchPillView\")) setHidden(pill, hide);\n  for (const accessory of views(\"SBFolderScrollAccessoryView\")) {\n    const pill = accessory.auxiliaryView();             // open folders have an accessory too, without a pill\n    if (!pill || String(pill.class()) !== \"SBHSearchPillView\") continue;\n    const glass = accessory.backgroundView();\n    if (glass) setHidden(glass, hide);\n  }\n}\nlet on = true;\nonSwitch(state => { on = state; apply(on); });\nevery(5, () => apply(on));                              // a pill that was made later (a rotation, another display)\napply(on);\n"
+}

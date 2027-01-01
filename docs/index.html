@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jinsb source</title>
+<link rel="icon" href="icon.png">
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#d9dbe1, #33363f); --soft: light-dark(#5b606c, #a2a7b4); }
+  body { font: 17px/1.5 system-ui, sans-serif; max-width: 34rem; margin: 0 auto; padding: 3rem 1.25rem;
+         background: light-dark(#f6f7f9, #14161b); color: light-dark(#16181d, #eef0f4); }
+  header, li { display: flex; gap: 1rem; align-items: center; }
+  header img { width: 64px; border-radius: 15px; } li img { width: 48px; border-radius: 11px; }
+  h1 { font-size: 1.5rem; line-height: 1.2; margin: 0; } h2 { font-size: 1.05rem; margin: 2.25rem 0 .5rem; }
+  p { margin: .25rem 0; } .soft { color: var(--soft); font-size: .94rem; }
+  ul { list-style: none; margin: 0; padding: 0; } li { padding: .9rem 0; border-top: 1px solid var(--line); }
+  .url { display: flex; gap: .5rem; margin-top: .6rem; }
+  code { flex: 1; min-width: 0; overflow-wrap: anywhere; padding: .6rem .75rem; border: 1px solid var(--line); border-radius: 10px; font-size: .9rem; }
+  button { font: inherit; padding: 0 1rem; border: 0; border-radius: 10px; background: #2f5bd8; color: #fff; cursor: pointer; }
+</style>
+<header><img src="icon.png" alt=""><div><h1 id="name">jinsb source</h1><p class="soft" id="description"></p></div></header>
+<h2>Add this source</h2>
+<p>In jinsb, open the Sources tab and add this address:</p>
+<div class="url"><code id="url"></code><button id="copy">Copy</button></div>
+<h2>Tweaks</h2>
+<ul id="tweaks"></ul>
+<script>
+  const $ = id => document.getElementById(id), url = new URL(".", location.href).href;
+  $("url").textContent = url;
+  $("copy").onclick = async () => { await navigator.clipboard.writeText(url); $("copy").textContent = "Copied"; };
+  const make = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text, className: cls || "" });
+  fetch("repo.json").then(r => r.json()).then(repo => {
+    document.title = $("name").textContent = repo.name; $("description").textContent = repo.description;
+    for (const p of repo.packages) {
+      const row = make("li", ""), info = make("div", ""), title = make("p", ""); title.append(make("strong", p.name), " ", make("span", p.version, "soft"));
+      if (p.icon) row.append(Object.assign(new Image(), { src: p.icon, alt: "" }));
+      info.append(title, make("p", p.description || "", "soft")); row.append(info); $("tweaks").append(row);
+    }
+  }).catch(() => $("tweaks").append(make("li", "The list of tweaks could not be loaded.")));
+</script>
+</html>
