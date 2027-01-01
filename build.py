@@ -5,6 +5,8 @@ source/source.json, icon.png        the source itself
 source/tweaks/<Name>/package.json   id, name, version, ... (fields: see README.md)
 source/tweaks/<Name>/tweak.js       the tweak
 source/tweaks/<Name>/icon.png       optional
+source/tweaks/<Name>/scene.html     optional: a page that the tweak shows; it takes the place of __SCENE__ in tweak.js
+source/tweaks/<Name>/demo.js        optional: sample data; with it the page is also put in docs/preview/<Name>.html
 """
 import hashlib, json, re, shutil, sys
 from pathlib import Path
@@ -31,9 +33,12 @@ def main():
                 sys.exit(f'{folder.name}: "{key}" may hold letters, digits, ".", "-", "_"')
         if any(q["id"] == p["id"] for _, q, _ in tweaks):
             sys.exit(f'{folder.name}: the id {p["id"]} is used twice')
-        tweaks.append((folder, p, (folder / "tweak.js").read_text("utf-8")))
+        script, scene = (folder / "tweak.js").read_text("utf-8"), folder / "scene.html"
+        if scene.is_file():
+            script = script.replace("__SCENE__", json.dumps(scene.read_text("utf-8").replace("/*DEMO*/", ""), ensure_ascii=False))
+        tweaks.append((folder, p, script))
 
-    for name in ("packages", "icons"):              # only what this script writes; index.html stays
+    for name in ("packages", "icons", "preview"):              # only what this script writes; index.html stays
         shutil.rmtree(OUT / name, ignore_errors=True)
         (OUT / name).mkdir(parents=True)
     shutil.copyfile(SRC / "icon.png", OUT / "icon.png")
@@ -47,6 +52,10 @@ def main():
         if (folder / "icon.png").is_file():
             entry["icon"] = f'icons/{p["id"]}.png'
             shutil.copyfile(folder / "icon.png", OUT / entry["icon"])
+        if (folder / "demo.js").is_file():
+            page = (folder / "scene.html").read_text("utf-8").replace("/*DEMO*/", (folder / "demo.js").read_text("utf-8"))
+            (OUT / "preview" / f"{folder.name}.html").write_text(page.replace("<title></title>", f'<title>{p["name"]}</title>'), "utf-8")
+            entry["preview"] = f"preview/{folder.name}.html"
         repo["packages"].append(entry)
     (OUT / "repo.json").write_bytes(dump(repo))
     print(f"docs/repo.json: {len(tweaks)} tweak(s)")

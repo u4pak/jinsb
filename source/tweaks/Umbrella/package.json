@@ -1,0 +1,14 @@
+{
+  "id": "io.github.u4pak.umbrella",
+  "name": "Umbrella",
+  "version": "1.0",
+  "author": "u4pak",
+  "section": "Lock Screen",
+  "description": "A storm on the lock screen. Pull up the moon to open an umbrella: Do Not Disturb turns on and your notifications land on it. Spin it, or hold an icon to read. After a concept by Leo (@zygat3r).",
+  "prefs": [
+    { "key": "hours", "title": "Hours of quiet", "kind": "slider", "default": 2.5, "min": 0.5, "max": 12, "step": 0.25 },
+    { "key": "weather", "title": "Line under the time", "kind": "text", "default": "Thunderstorm" },
+    { "key": "clock", "title": "Small clock while open", "kind": "switch", "default": true },
+    { "kind": "note", "title": "Pull the moon further up for more time, or down to end Do Not Disturb. Tap a notification, or tap twice elsewhere, to get the normal lock screen until the display goes off. If the small clock overlaps your carrier's name, switch it off." }
+  ]
+}

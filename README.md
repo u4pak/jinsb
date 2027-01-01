@@ -4,7 +4,9 @@ Tweaks for [jinsb](https://github.com/34306/jinsb), served with GitHub Pages. In
 
     https://u4pak.github.io/jinsb/
 
-There are no tweaks in it yet.
+| tweak | what it does |
+|---|---|
+| Umbrella | a storm on the lock screen; pull up the moon to open an umbrella, which turns on Do Not Disturb and catches your notifications. After a [concept by Leo](https://x.com/zygat3r/status/2138697518871679286) |
 
 ## Publishing
 
@@ -17,3 +19,8 @@ In the repository's Settings > Pages, choose "Deploy from a branch", then `main`
    they can contain is described in jinsb's [source template](https://github.com/34306/jinsb/tree/main/source_template).
 2. When you change a tweak, raise its `version`, so that jinsb offers the update. Never change its `id`.
 3. Run `./build.py` (Python 3, nothing to install), which writes `docs/`, and commit both folders.
+
+A tweak can show a web page: put it in `scene.html`, and `__SCENE__` in `tweak.js` becomes its text. With a `demo.js`
+(sample data) the page can also be tried in a browser, from the source's address.
+
+Tests: `node --test tests/*.test.js`
