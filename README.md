@@ -4,9 +4,7 @@ Tweaks for [jinsb](https://github.com/34306/jinsb), served with GitHub Pages. In
 
     https://u4pak.github.io/jinsb/
 
-| tweak | what it does |
-|---|---|
-| NoSearchPill | removes the Search pill above the dock; swiping down still opens Search |
+There are no tweaks in it yet.
 
 ## Publishing
 
@@ -19,5 +17,3 @@ In the repository's Settings > Pages, choose "Deploy from a branch", then `main`
    they can contain is described in jinsb's [source template](https://github.com/34306/jinsb/tree/main/source_template).
 2. When you change a tweak, raise its `version`, so that jinsb offers the update. Never change its `id`.
 3. Run `./build.py` (Python 3, nothing to install), which writes `docs/`, and commit both folders.
-
-Tests: `node --test tests/*.test.js`

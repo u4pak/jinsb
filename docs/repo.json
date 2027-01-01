@@ -1,18 +1,6 @@
 {
  "name": "u4pak's tweaks",
- "description": "Home screen tweaks for jinsb.",
- "packages": [
-  {
-   "id": "io.github.u4pak.nosearchpill",
-   "name": "NoSearchPill",
-   "version": "1.0",
-   "author": "u4pak",
-   "description": "Removes the Search pill above the dock. Swiping down still opens Search.",
-   "section": "Home Screen",
-   "file": "packages/io.github.u4pak.nosearchpill-1.0.json",
-   "sha256": "a1452fe13bccc8b78996f468ec05b7eef31d14916f28274ebd6f569ee8e02d14",
-   "icon": "icons/io.github.u4pak.nosearchpill.png"
-  }
- ],
+ "description": "Tweaks for jinsb.",
+ "packages": [],
  "icon": "icon.png"
 }

@@ -30,6 +30,7 @@
   const make = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text, className: cls || "" });
   fetch("repo.json").then(r => r.json()).then(repo => {
     document.title = $("name").textContent = repo.name; $("description").textContent = repo.description;
+    if (!repo.packages.length) $("tweaks").append(make("li", "No tweaks yet."));
     for (const p of repo.packages) {
       const row = make("li", ""), info = make("div", ""), title = make("p", ""); title.append(make("strong", p.name), " ", make("span", p.version, "soft"));
       if (p.icon) row.append(Object.assign(new Image(), { src: p.icon, alt: "" }));

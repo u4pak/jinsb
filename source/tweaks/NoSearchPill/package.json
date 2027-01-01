@@ -1,8 +1,0 @@
-{
-  "id": "io.github.u4pak.nosearchpill",
-  "name": "NoSearchPill",
-  "version": "1.0",
-  "author": "u4pak",
-  "section": "Home Screen",
-  "description": "Removes the Search pill above the dock. Swiping down still opens Search."
-}
